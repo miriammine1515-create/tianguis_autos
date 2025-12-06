@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
 
 class Screen2 extends StatefulWidget {
   @override
@@ -77,6 +78,22 @@ class _LoginScreenState extends State<Screen2> {
                           Text('Estado: ${data['state'] ?? 'N/A'}'),
                           Text('País: ${data['country'] ?? 'N/A'}'),
                           Text('CP: ${data['code'] ?? 'N/A'}'),
+                          const SizedBox(height: 12),
+                          // Optional: only show link if coordinates exist
+
+                            TextButton.icon(
+                              onPressed: () async {
+                                final url = 'https://www.google.com/maps/search/?api=1&query=${data['suburbs'][0]['latitude']},${data['suburbs'][0]['longitude']}';
+                                if (!await launchUrl(Uri.parse(url))) {
+                                  throw 'Could not launch $url';
+                                }
+                              },
+                              icon: Icon(Icons.map, color: Colors.red),
+                              label: Text(
+                                'Ver en Google Maps',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ),
                         ],
                       ),
                     ),
