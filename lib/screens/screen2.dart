@@ -10,14 +10,17 @@ class Screen2 extends StatefulWidget {
 
 }
 
-Future<void> fetchData(dynamic cp) async {
-  final response = await http.get(Uri.parse('https://api.suajam.com/api/v1/addresses/zip_code?code=$cp'));
+
+Future<Map<String, dynamic>> fetchData(String cp) async {
+  // Remove extra space in URL!
+  final response = await http.get(
+    Uri.parse('https://api.suajam.com/api/v1/addresses/zip_code?code=$cp'), // ← no space before $cp
+  );
+
   if (response.statusCode == 200) {
-    // Parse JSON
-    final data = jsonDecode(response.body);
-    print(data);
+    return jsonDecode(response.body) as Map<String, dynamic>;
   } else {
-    throw Exception('Failed to load data');
+    throw Exception('Failed to load data: ${response.statusCode}');
   }
 }
 
@@ -49,8 +52,47 @@ class _LoginScreenState extends State<Screen2> {
         actions: [
           IconButton(
             icon: Icon(Icons.share_location_sharp), // or any icon like(Icons.share), Icons.delete, etc.
-            onPressed: () {
-              fetchData(selectedCar['cp']);
+            onPressed: () async {
+              final cp = selectedCar['cp'];
+              if (cp == null || cp.toString().trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Código postal no disponible')),
+                );
+                return;
+              }
+
+              try {
+                final data = await fetchData(cp.toString());
+
+                // Show dialog with the result
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text('Ubicacion del Vendedor'),
+                    content: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Ciudad: ${data['city'] ?? 'N/A'}'),
+                          Text('Estado: ${data['state'] ?? 'N/A'}'),
+                          Text('País: ${data['country'] ?? 'N/A'}'),
+                          Text('CP: ${data['code'] ?? 'N/A'}'),
+                        ],
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text('Cerrar'),
+                      ),
+                    ],
+                  ),
+                );
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error: $e')),
+                );
+              }
             },
           ),
         ],
